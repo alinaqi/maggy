@@ -28,7 +28,11 @@ env:
 disable_awg:
   # enabled=false alone fails ("invalid transport") when no awg server is configured;
   # the command stub keeps the entry valid either way (verified with `codex mcp list`).
-  flags: [-c, mcp_servers.awg.enabled=false, -c, 'mcp_servers.awg.command="awg"']
+  # The ideavalidator spec-check server (harness spec_check) is a remote url entry; the url stub
+  # keeps it valid when not configured (verified with `codex mcp list`: disabled either way).
+  flags: [-c, mcp_servers.awg.enabled=false, -c, 'mcp_servers.awg.command="awg"',
+          -c, mcp_servers.ideavalidator.enabled=false,
+          -c, 'mcp_servers.ideavalidator.url="https://ideavalidator.invalid/mcp"']
   env: {}
 cost:
   streams: false

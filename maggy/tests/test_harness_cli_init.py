@@ -67,7 +67,7 @@ def test_init_without_awg_still_writes_profile(tmp_path: Path) -> None:
 def test_init_interview_answers_shape_the_profile(tmp_path: Path) -> None:
     tools = _two_agents()
     env = make_env(tmp_path, tools)
-    result = invoke(env, ["init"], text="cursor\npi\nquality\nn\ny\n")
+    result = invoke(env, ["init"], text="cursor\npi\nquality\nn\ny\n\n")
     assert result.exit_code == 0, result.output
     profile = yaml.safe_load((env.home / ".maggy" / "harness.yaml").read_text())
     assert profile["agents"]["default"] == "pi"

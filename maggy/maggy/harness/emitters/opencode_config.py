@@ -14,6 +14,7 @@ from maggy.harness.emitters.awg import awg_plugin_dir, opencode_awg_server, toke
 from maggy.harness.emitters.base import EmitterSources, Scope
 from maggy.harness.emitters.claude_settings import load_settings
 from maggy.harness.emitters.permissions import opencode_rules
+from maggy.harness.emitters.spec_check import OPENCODE, mcp_entry
 from maggy.harness.region_keys import get_path
 from maggy.harness.schema import HarnessProfile
 
@@ -33,6 +34,7 @@ class OpenCodeConfig:
         if profile.work.provider == "awg":
             out["mcp.awg"] = opencode_awg_server(self.scope)
             out.update(self._awg_plugin())
+        out.update(mcp_entry(profile, "mcp", OPENCODE))
         return out
 
     def _permissions(self, profile: HarnessProfile) -> dict[str, object]:

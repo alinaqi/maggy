@@ -13,6 +13,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
+import httpx
 import typer
 
 from maggy.harness.emitters import EmitterSources, default_sources
@@ -28,12 +29,22 @@ def run_argv(argv: list[str]) -> subprocess.CompletedProcess:
         return subprocess.CompletedProcess(argv, 127, "", str(exc))
 
 
+def http_probe(url: str) -> str | None:
+    """HEAD url (no redirects, 5 s): None when it answers 2xx, else the problem."""
+    try:
+        status = httpx.head(url, timeout=5, follow_redirects=False).status_code
+    except httpx.HTTPError as exc:
+        return type(exc).__name__
+    return None if 200 <= status < 300 else f"HTTP {status}"
+
+
 @dataclass
 class ToolEnv:
     run: Runner = run_argv
     which: Callable[[str], str | None] = shutil.which
     home: Path = field(default_factory=Path.home)
     sources: EmitterSources = field(default_factory=default_sources)
+    probe: Callable[[str], str | None] = http_probe
 
     @property
     def state_dir(self) -> Path:

@@ -15,7 +15,7 @@ from maggy.harness.emitters.base import Capabilities, Capability, EmitterSources
 from maggy.harness.emitters.claude_settings import settings_regions
 from maggy.harness.emitters.common import markdown, run_plan
 from maggy.harness.emitters.skills import SkillSet
-from maggy.harness.emitters.sources import instructions_body
+from maggy.harness.emitters.spec_check import CLAUDE, agents_regions, mcp_entry
 from maggy.harness.schema import HarnessProfile
 
 CAPABILITIES = Capabilities(
@@ -32,7 +32,8 @@ CAPABILITIES = Capabilities(
         "commands run $HOME/.maggy/hooks/<name>; user hook entries are kept")),
     mcp=Capability(level="native", notes=(
         "AWG as mcpServers.awg (awg mcp --token-file ~/.maggy/tokens/claude.token) in ~/.claude.json "
-        "or .mcp.json; the AWG Claude mod is not enabled: it acts with the stored owner login")),
+        "or .mcp.json; the AWG Claude mod is not enabled: it acts with the stored owner login; "
+        "spec_check adds mcpServers.ideavalidator (type http, <url>/mcp, sign in with palgu_login)")),
     permissions=Capability(level="partial", notes=(
         "worker.permission profile -> settings.json permissions.allow/deny beside the user's rules; "
         "Maggy's earlier rules (tracked in harness.lock) are replaced when the profile changes; "
@@ -59,19 +60,21 @@ class ClaudeEmitter:
         claude_dir = scope.root / ".claude"
         base = claude_dir if scope.kind == "user" else scope.root
         files = []
-        body = instructions_body(self.sources, profile)
-        if body:
-            files += [markdown(base / "AGENTS.md", {"instructions": body}),
+        agents = agents_regions(self.sources, profile)
+        if agents:
+            files += [markdown(base / "AGENTS.md", agents),
                       markdown(base / "CLAUDE.md", {"agents-import": "@AGENTS.md"})]
         settings = claude_dir / "settings.json"
         regions = settings_regions(profile)
         if regions:
             files.append(ManagedFile(path=settings, format="json", regions=regions))
-        if profile.work.provider == "awg":
-            files.append(self._awg(scope))
-        return files
+        mcp = self._mcp(profile, scope)
+        return files + ([mcp] if mcp.regions else [])
 
-    def _awg(self, scope: Scope) -> ManagedFile:
+    def _mcp(self, profile: HarnessProfile, scope: Scope) -> ManagedFile:
+        """AWG (token file) and ideavalidator (no key) servers in ~/.claude.json or .mcp.json."""
         name = ".claude.json" if scope.kind == "user" else ".mcp.json"
-        return ManagedFile(path=scope.root / name, format="json", references_token=True,
-                           regions={"mcpServers.awg": claude_awg_server(scope)})
+        awg = profile.work.provider == "awg"
+        regions = {"mcpServers.awg": claude_awg_server(scope)} if awg else {}
+        regions.update(mcp_entry(profile, "mcpServers", CLAUDE))
+        return ManagedFile(path=scope.root / name, format="json", references_token=awg, regions=regions)
