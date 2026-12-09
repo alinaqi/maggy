@@ -35,9 +35,9 @@ env:
   auth_files: [~/.local/share/opencode/auth.json]
 disable_awg:
   # --pure drops external plugins (AWG's heartbeat plugin); the config content
-  # disables the awg MCP server whatever the user/project config says.
+  # disables the awg and ideavalidator MCP servers whatever the user/project config says.
   flags: [--pure]
   env:
-    OPENCODE_CONFIG_CONTENT: '{"mcp":{"awg":{"type":"local","command":["awg"],"enabled":false}}}'
+    OPENCODE_CONFIG_CONTENT: '{"mcp":{"awg":{"type":"local","command":["awg"],"enabled":false},"ideavalidator":{"type":"remote","url":"https://ideavalidator.invalid/mcp","enabled":false}}}'
 cost:
   streams: true

@@ -18,6 +18,7 @@ from maggy.harness.loader import read_layer
 from maggy.harness.presets import load_preset
 
 STRATEGIES = ["cost", "quality", "speed", "custom"]
+SPEC_CHECK_QUESTION = "Check specs with ideavalidator? (sends spec text to Palgu's hosted service)"
 # Generic engineering policy every profile starts from; presets add to it.
 BASE_RULES = ["rules/tdd-workflow.md", "rules/quality-gates.md", "rules/security.md", "rules/changelog.md"]
 
@@ -49,9 +50,17 @@ def _interview(agents: list[str], yes: bool) -> dict:
     strategy = "cost" if yes else _choose("Model strategy", STRATEGIES, "cost")
     awg = yes or typer.confirm("Track work in AWG?", default=True)
     t3 = not yes and typer.confirm("Do you drive agents from T3 Code?", default=False)
-    return {"version": 1, "agents": {"installed": agents, "default": default},
+    data = {"version": 1, "agents": {"installed": agents, "default": default},
             "surfaces": ["t3"] if t3 else [], "models": {"strategy": strategy},
             "work": {"provider": "awg" if awg else "none"}}
+    return {**data, **_spec_check(yes)}
+
+
+def _spec_check(yes: bool) -> dict:
+    """Opt-in only (default no; --yes keeps it off): spec text leaves the machine."""
+    if yes or not typer.confirm(SPEC_CHECK_QUESTION, default=False):
+        return {}
+    return {"spec_check": {"provider": "ideavalidator"}}
 
 
 def _write_profile(env: ToolEnv, agents: list[str], opts: InitOptions) -> dict:

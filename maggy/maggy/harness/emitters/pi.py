@@ -18,7 +18,7 @@ from maggy.harness.emitters.common import markdown, run_plan
 from maggy.harness.emitters.skills import SkillSet
 from maggy.harness.emitters.copies import plan_copies
 from maggy.harness.emitters.pi_hooks import EXTENSION, MARKER, hooks_extension
-from maggy.harness.emitters.sources import instructions_body
+from maggy.harness.emitters.spec_check import PI, agents_regions, mcp_entry
 from maggy.harness.schema import HarnessProfile
 
 CAPABILITIES = Capabilities(
@@ -34,7 +34,10 @@ CAPABILITIES = Capabilities(
     mcp=Capability(level="partial", notes=(
         "pi has no MCP client: AWG tools come from AWG's pi extension, copied into "
         "~/.pi/agent/extensions/awg/ (maggy:managed-extension marker), which runs awg mcp per call; "
-        "token file set in ~/.pi/agent/awg.json; user scope only, needs MAGGY_AWG_REPO")),
+        "token file set in ~/.pi/agent/awg.json; user scope only, needs MAGGY_AWG_REPO. spec_check "
+        "writes mcpServers.ideavalidator (<url>/mcp) to ~/.pi/agent/mcp.json (project: .pi/mcp.json), "
+        "read only by an MCP adapter extension (e.g. pi-mcp-adapter); without one, the spec-check "
+        "rule falls back to `maggy spec check`")),
     permissions=Capability(level="none", notes=(
         "pi has no permission config; the runner passes --tools/--exclude-tools")),
 )
@@ -67,8 +70,11 @@ class PiEmitter:
     def managed_files(self, profile: HarnessProfile, scope: Scope) -> list[ManagedFile]:
         """Managed regions per file; lets a compiler merge files shared by emitters."""
         base = agent_dir(scope) if scope.kind == "user" else scope.root
-        body = instructions_body(self.sources, profile)
-        files = [markdown(base / "AGENTS.md", {"instructions": body})] if body else []
+        body = agents_regions(self.sources, profile)
+        files = [markdown(base / "AGENTS.md", body)] if body else []
+        mcp = mcp_entry(profile, "mcpServers", PI)
+        if mcp:
+            files.append(ManagedFile(path=agent_dir(scope) / "mcp.json", format="json", regions=mcp))
         plugin = self._awg_dir(profile, scope)
         if plugin is None:
             return files

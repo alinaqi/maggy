@@ -14,7 +14,7 @@ from maggy.harness.emitters.base import Capabilities, Capability, EmitterSources
 from maggy.harness.emitters.common import markdown, run_plan
 from maggy.harness.emitters.skills import SkillSet
 from maggy.harness.emitters.permissions import codex_sandbox
-from maggy.harness.emitters.sources import instructions_body
+from maggy.harness.emitters.spec_check import CODEX, agents_regions, mcp_entry
 from maggy.harness.schema import HarnessProfile
 
 CAPABILITIES = Capabilities(
@@ -28,7 +28,8 @@ CAPABILITIES = Capabilities(
         "feature flag that Maggy does not target yet)")),
     mcp=Capability(level="native", notes=(
         "[mcp_servers.awg] awg mcp --token-file ~/.maggy/tokens/codex.token in "
-        "~/.codex/config.toml (user scope only)")),
+        "~/.codex/config.toml (user scope only); spec_check adds [mcp_servers.ideavalidator] "
+        "url = <url>/mcp (user and project config; sign in with palgu_login)")),
     permissions=Capability(level="partial", notes=(
         "sandbox_mode read-only/workspace-write and approval_policy on-request, only when "
         "worker.permission names a profile; no per-command "
@@ -56,13 +57,13 @@ class CodexEmitter:
         user = scope.kind == "user"
         base = scope.root / ".codex" if user else scope.root
         awg = profile.work.provider == "awg"
-        agents = {"instructions": instructions_body(self.sources, profile)}
-        agents = {k: v for k, v in agents.items() if v}
+        agents = agents_regions(self.sources, profile)
         if awg:
             agents["awg"] = codex_awg_section()
         config = codex_sandbox(profile)
         if awg and user:
             config["mcp_servers.awg"] = codex_awg_server(scope)
+        config.update(mcp_entry(profile, "mcp_servers", CODEX))
         files = [markdown(base / "AGENTS.md", agents)] if agents else []
         files.append(ManagedFile(path=scope.root / ".codex" / "config.toml", format="toml",
                                  regions=config, references_token=awg and user))

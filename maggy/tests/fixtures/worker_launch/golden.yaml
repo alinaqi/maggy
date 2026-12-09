@@ -22,12 +22,16 @@ launches:
     read_only:
       argv: [codex, exec, --json, --ephemeral,
              -c, mcp_servers.awg.enabled=false, -c, 'mcp_servers.awg.command="awg"',
+             -c, mcp_servers.ideavalidator.enabled=false,
+             -c, 'mcp_servers.ideavalidator.url="https://ideavalidator.invalid/mcp"',
              --sandbox, read-only, -m, MODEL, '--', Do the task]
       env: {}
       host_execution: false
     workspace:
       argv: [codex, exec, --json, --ephemeral,
              -c, mcp_servers.awg.enabled=false, -c, 'mcp_servers.awg.command="awg"',
+             -c, mcp_servers.ideavalidator.enabled=false,
+             -c, 'mcp_servers.ideavalidator.url="https://ideavalidator.invalid/mcp"',
              --sandbox, workspace-write, -m, MODEL, '--', Do the task]
       env: {}
       host_execution: false
@@ -35,13 +39,13 @@ launches:
     read_only:
       argv: [opencode, run, --format, json, --pure, -m, MODEL, '--', Do the task]
       env:
-        OPENCODE_CONFIG_CONTENT: '{"mcp":{"awg":{"type":"local","command":["awg"],"enabled":false}}}'
+        OPENCODE_CONFIG_CONTENT: '{"mcp":{"awg":{"type":"local","command":["awg"],"enabled":false},"ideavalidator":{"type":"remote","url":"https://ideavalidator.invalid/mcp","enabled":false}}}'
         OPENCODE_PERMISSION: '{"edit":"deny","bash":"deny","webfetch":"deny","websearch":"deny","task":"deny","external_directory":"deny"}'
       host_execution: false
     workspace:
       argv: [opencode, run, --format, json, --pure, -m, MODEL, '--', Do the task]
       env:
-        OPENCODE_CONFIG_CONTENT: '{"mcp":{"awg":{"type":"local","command":["awg"],"enabled":false}}}'
+        OPENCODE_CONFIG_CONTENT: '{"mcp":{"awg":{"type":"local","command":["awg"],"enabled":false},"ideavalidator":{"type":"remote","url":"https://ideavalidator.invalid/mcp","enabled":false}}}'
         OPENCODE_PERMISSION: '{"edit":"allow","bash":"allow","webfetch":"deny","websearch":"deny","external_directory":"deny"}'
       host_execution: true
   pi:

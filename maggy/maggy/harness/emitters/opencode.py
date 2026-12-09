@@ -16,7 +16,7 @@ from maggy.harness.emitters.base import Capabilities, Capability, EmitterSources
 from maggy.harness.emitters.common import markdown, run_plan
 from maggy.harness.emitters.skills import SkillSet
 from maggy.harness.emitters.opencode_config import OpenCodeConfig
-from maggy.harness.emitters.sources import instructions_body
+from maggy.harness.emitters.spec_check import agents_regions
 from maggy.harness.schema import HarnessProfile
 
 CAPABILITIES = Capabilities(
@@ -31,7 +31,8 @@ CAPABILITIES = Capabilities(
         "heartbeat plugin is wired separately (plugin key, user scope)")),
     mcp=Capability(level="native", notes=(
         "mcp.awg local server: awg mcp --token-file ~/.maggy/tokens/opencode.token "
-        "(project opencode.json uses {env:HOME})")),
+        "(project opencode.json uses {env:HOME}); spec_check adds mcp.ideavalidator "
+        "(type remote, <url>/mcp, sign in with palgu_login)")),
     permissions=Capability(level="partial", notes=(
         "worker.permission profile -> permission.edit/webfetch/websearch/bash; shell=allowlist is "
         "bash {'*': ask, <command>: allow}; network=registries has no rule; user bash patterns are "
@@ -64,8 +65,8 @@ class OpenCodeEmitter:
     def managed_files(self, profile: HarnessProfile, scope: Scope) -> list[ManagedFile]:
         """Managed regions per file; lets a compiler merge files shared by emitters."""
         base = config_dir(scope) if scope.kind == "user" else scope.root
-        body = instructions_body(self.sources, profile)
-        files = [markdown(base / "AGENTS.md", {"instructions": body})] if body else []
+        body = agents_regions(self.sources, profile)
+        files = [markdown(base / "AGENTS.md", body)] if body else []
         ref = (str(base / "AGENTS.md") if scope.kind == "user" else "AGENTS.md") if body else None
         path = base / "opencode.json"
         regions = OpenCodeConfig(path, scope, self.sources).regions(profile, ref)
