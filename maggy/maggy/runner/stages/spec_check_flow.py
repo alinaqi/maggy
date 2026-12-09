@@ -16,6 +16,7 @@ from maggy.runner.session import RunReport, Session
 from maggy.runner.stages.models import SpecDraft, SpecReview
 from maggy.runner.stages.spec_check import CheckRun, decision_record, run_check
 from maggy.runner.stages.spec_gate import apply_verdict, approve, wait_for_human
+from maggy.runner.stages.spec_version import criterion_ids, criterion_lines
 from maggy.runner.stages.spec_prompt import SpecContext, review_prompt, revision_prompt
 from maggy.runner.stages.structured import ask_structured
 from maggy.speccheck import CheckResult, CheckUnavailable, Finding
@@ -45,7 +46,8 @@ def checked_spec(run: SpecRun, draft: SpecDraft) -> RunReport:
 
 
 def _check(run: SpecRun, draft: SpecDraft) -> CheckRun:
-    requirements = [{"id": c.id, "text": c.text} for c in draft.acceptance_criteria]
+    texts = criterion_ids(criterion_lines(draft))  # as plan/verify rebuild it from the item
+    requirements = [{"id": rid, "text": text} for rid, text in texts.items()]
     return run_check(run.session, requirements)
 
 
