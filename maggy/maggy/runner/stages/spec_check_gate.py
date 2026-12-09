@@ -35,12 +35,13 @@ def _check_refusal(session: Session, check: dict | None) -> str | None:
         return f"required spec check is not ok ({verdict}); back to the spec stage"
     criteria = session.claim.acceptance_criteria
     if check.get("criteria_sha") != criteria_sha(criteria) or (
-            check.get("request_sha") != _current_sha(session, criteria)):
+            check.get("request_sha") != current_request_sha(session, criteria)):
         return "required spec check is stale (spec or context changed); back to the spec stage"
     return None
 
 
-def _current_sha(session: Session, criteria: list[str]) -> str | None:
+def current_request_sha(session: Session, criteria: list[str]) -> str | None:
+    """The request sha of the item as it is now, or None when no request can be built."""
     requirements = [{"id": cid, "text": text} for cid, text in criterion_ids(criteria).items()]
     try:
         return request_sha(item_request(session, requirements))

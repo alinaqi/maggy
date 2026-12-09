@@ -92,3 +92,9 @@ def test_council_failure_waits_for_a_human(
     assert report.outcome == "waiting_human" and "review council failed" in report.detail
     assert rig.awg.items[rig.ref].state == "WAITING_HUMAN"
     assert "review council failed" in gh.prs()[0]["body"]
+
+
+def test_pr_body_has_a_spec_check_row(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    rig, gh = _rig(tmp_path, monkeypatch, FakeCouncil())
+    rig.runner.run_once()
+    assert "| Spec check | - | - | - | not configured | - |" in gh.prs()[0]["body"]

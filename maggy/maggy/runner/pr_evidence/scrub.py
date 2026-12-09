@@ -17,7 +17,9 @@ def scrub(record: EvidenceRecord, env: Mapping[str, str]) -> EvidenceRecord:
                    rows=tuple(replace(row, detail=safe(row.detail, env)) for row in record.rows),
                    gaps=tuple(safe(gap, env) for gap in record.gaps),
                    findings=tuple(_finding(f, env) for f in record.findings),
-                   release_impact=safe(record.release_impact, env))
+                   release_impact=safe(record.release_impact, env),
+                   spec_check=safe(record.spec_check, env),
+                   spec_findings=tuple(safe(line, env) for line in record.spec_findings))
 
 
 def safe(text: str, env: Mapping[str, str]) -> str:

@@ -40,6 +40,8 @@ class EvidenceRecord:
     uploads: tuple[tuple[str, str], ...] = ()  # (artifact path, uploaded url)
     council_failed: bool = False  # the review could not run (failed or none configured)
     failed_commands: tuple[str, ...] = ()  # required repo commands (validation) that failed
+    spec_check: str = ""  # the Spec check row (plan B4); "" renders no row
+    spec_findings: tuple[str, ...] = ()  # the requirements check's findings, one line each
 
 
 def gate(record: EvidenceRecord) -> Gate:
