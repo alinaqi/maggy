@@ -10,6 +10,7 @@ from maggy.harness.schema import HarnessProfile
 from maggy.runner.awg_types import WorkUpdate
 from maggy.runner.session import RunReport, Session
 from maggy.runner.stages.plan_models import Plan
+from maggy.runner.stages.spec_check_gate import STALE
 from maggy.runner.stages.spec_gate import with_stage
 from maggy.runner.stages.spec_version import latest
 from maggy.worker.protected import protected_paths
@@ -59,8 +60,7 @@ def finish(session: Session, shown: dict, children: list[str]) -> RunReport:
                     "planned")
 
 
-def back_to_spec(session: Session, shown: dict) -> RunReport:
-    reason = "acceptance criteria changed since spec approval; back to the spec stage"
+def back_to_spec(session: Session, shown: dict, reason: str = STALE) -> RunReport:
     return _hand_to(session, (shown, SPEC, reason), "spec_stale")
 
 

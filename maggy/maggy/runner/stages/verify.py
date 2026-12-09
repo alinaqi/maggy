@@ -15,7 +15,8 @@ from maggy.runner.awg_types import annotation_data
 from maggy.runner.prompt import task_plan_of
 from maggy.runner.session import RunReport, Session
 from maggy.runner.stages.plan_gate import back_to_spec
-from maggy.runner.stages.spec_version import SPEC_APPROVED, criteria_sha, latest, spec_is_current
+from maggy.runner.stages.spec_check_gate import spec_refusal
+from maggy.runner.stages.spec_version import SPEC_APPROVED, criteria_sha, latest
 from maggy.runner.stages.verify_gate import conclude_verify
 from maggy.runner.verify.baselines import approved_files
 from maggy.runner.verify.branch import commit_files, integrate
@@ -27,9 +28,9 @@ FINISHED = ("DONE", "VERIFYING")
 def run_verify(session: Session, shown: dict) -> RunReport:
     session.verify()
     claim, awg = session.claim, session.awg
-    if not spec_is_current(latest(awg.decisions(claim.ref), SPEC_APPROVED),
-                           claim.acceptance_criteria):
-        return back_to_spec(session, shown)
+    refusal = spec_refusal(session, latest(awg.decisions(claim.ref), SPEC_APPROVED))
+    if refusal:
+        return back_to_spec(session, shown, refusal)
     children = planned_children(session)
     waiting = [ref for ref in children
                if (awg.show(ref).get("work") or {}).get("state") not in FINISHED]
