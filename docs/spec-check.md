@@ -95,14 +95,16 @@ config error.
 
 ### What gets recorded
 
-- Each check that ran is annotated on the item under `speccheck:<request_sha>` with the request
-  and the full response. `request_sha` is the sha256 of the canonical request JSON.
+- Each check that ran is annotated on the item under `speccheck:<request_sha>:<response_sha>`
+  with the request and the full response. `request_sha` is the sha256 of the canonical request
+  JSON and `response_sha` that of the response, so re-checking the same request keeps every
+  answer.
 - The `spec-approved` DECISION gets a `spec_check` entry: verdict, counts by severity, model,
-  contract, `request_sha`, `criteria_sha`, url, mode and status (`ok`, `gap` or `unavailable`,
+  contract, `request_sha`, `response_sha`, `criteria_sha`, url, mode and status (`ok`, `gap` or `unavailable`,
   with the reason).
 - The draft PR's evidence table has a **Spec check** row: the verdict with counts and model, or
   `gap: unavailable (...)`, `gap: stale`, `gap: not checked`, `not configured` or
-  `off (repo lock)`. Findings are listed under it.
+  `off (repo lock)`. The findings listed under it are those of the answer the DECISION names.
 
 In `required` mode, the plan and verify stages accept only a fresh `ok` check: both shas must
 still match the item. If the criteria, the intent or the context changed, or the item was

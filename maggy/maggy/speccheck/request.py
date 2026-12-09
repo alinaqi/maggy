@@ -25,3 +25,8 @@ def canonical_json(request: CheckRequest | Mapping) -> str:
 def request_sha(request: CheckRequest | Mapping) -> str:
     """sha256 of the sorted-key compact JSON of the full request."""
     return hashlib.sha256(canonical_json(request).encode("utf-8")).hexdigest()
+
+
+def response_sha(response: Mapping) -> str:
+    """sha256 of the sorted-key compact JSON of a response (one answer, one annotation key)."""
+    return hashlib.sha256(canonical_json(response).encode("utf-8")).hexdigest()

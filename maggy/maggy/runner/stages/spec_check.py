@@ -2,8 +2,11 @@
 
 The request is rebuilt the same way from the item at every stage (intent = title + body,
 requirements = criteria, context = project/audience/existing_app), so its sha binds the check
-to exactly what was approved. A check that ran is annotated under `speccheck:<request_sha>`
-(idempotent, full response, no key); the summary goes into the spec-approved DECISION.
+to exactly what was approved. A check that ran is annotated under
+`speccheck:<request_sha>:<response_sha>` (idempotent, full response, no key): AWG keeps the
+first record for a key, and the service is not deterministic, so a re-check of the same request
+that answers differently gets its own key. The summary, with both shas, goes into the
+spec-approved DECISION.
 """
 
 from __future__ import annotations
@@ -14,7 +17,9 @@ from dataclasses import dataclass
 from maggy.harness.schema import HarnessProfile
 from maggy.runner.publish_git import default_base
 from maggy.runner.session import Session
-from maggy.speccheck import CheckRequest, CheckResult, CheckUnavailable, build_request, request_sha
+from maggy.speccheck import (
+    CheckRequest, CheckResult, CheckUnavailable, build_request, request_sha, response_sha,
+)
 from maggy.speccheck.models import MAX_INTENT
 from maggy.worker.git_ops import GitError, run_git
 
@@ -31,6 +36,17 @@ class CheckRun:
         if isinstance(self.outcome, CheckUnavailable):
             return "unavailable"
         return "ok" if self.outcome.verdict == "ok" else "gap"
+
+    @property
+    def response_sha(self) -> str | None:
+        if isinstance(self.outcome, CheckUnavailable):
+            return None
+        return response_sha(self.outcome.model_dump(mode="json"))
+
+
+def note_key(request: str | None, response: str | None) -> str:
+    """The annotation key of one answer; a DECISION from before response_sha used the request."""
+    return f"speccheck:{request}:{response}" if response else f"speccheck:{request}"
 
 
 def check_enabled(profile: HarnessProfile) -> bool:
@@ -80,7 +96,7 @@ def _record(session: Session, request: CheckRequest, run: CheckRun) -> None:
         session.log("spec_check_unavailable", {"reason": run.outcome.reason})
         return
     session.verify()
-    session.awg.annotate(session.claim, f"speccheck:{run.request_sha}",
+    session.awg.annotate(session.claim, note_key(run.request_sha, run.response_sha),
                          {"request_sha": run.request_sha, "url": _url(session),
                           "request": request.model_dump(mode="json"),
                           "response": run.outcome.model_dump(mode="json")})
@@ -96,7 +112,8 @@ def decision_record(session: Session, run: CheckRun) -> dict:
     record = {"verdict": result.verdict if result else None, "counts": counts,
               "model": result.model if result else None,
               "contract": result.contract if result else None,
-              "request_sha": run.request_sha, "url": _url(session),
+              "request_sha": run.request_sha, "response_sha": run.response_sha,
+              "url": _url(session),
               "mode": session.config.profile.spec_check.mode, "status": run.status}
     if isinstance(run.outcome, CheckUnavailable):
         record["reason"] = run.outcome.reason
