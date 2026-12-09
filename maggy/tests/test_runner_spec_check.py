@@ -33,7 +33,7 @@ def test_ok_approves_with_spec_check_in_the_decision(tmp_path: Path) -> None:
     assert check["criteria_sha"] == data["criteria_sha"] == criteria_sha(["[AC1] Export writes CSV"])
     assert check["url"] == "https://ideavalidator-web.onrender.com"
     (note,) = check_notes(rig)
-    assert note["key"] == f"speccheck:{request_sha(sent)}"
+    assert note["key"] == f"speccheck:{request_sha(sent)}:{check['response_sha']}"
     assert note["data"]["response"]["verdict"] == "ok"
 
 
@@ -97,3 +97,18 @@ def test_provider_none_never_calls_the_checker(tmp_path: Path) -> None:
     rig.reviewer.queue([fenced(review("ready"))])
     assert rig.runner.run_once().outcome == "spec_approved"
     assert fake.requests == [] and "spec_check" not in approval(rig)
+
+
+def test_same_request_with_a_new_answer_keeps_both_and_the_decision_names_the_last(
+        tmp_path: Path) -> None:
+    unclear = finding("unclear", "fast has no number.", "How fast, in ms?")
+    rig, fake = check_rig(tmp_path, (result("questions", unclear), result("ok")))
+    rig.author.queue([fenced(draft("Export is fast")), fenced(draft("Export is fast"))])
+    rig.reviewer.queue([fenced(review("ready")), fenced(review("ready"))])
+    assert rig.runner.run_once().outcome == "spec_approved"
+    assert request_sha(fake.requests[0]) == request_sha(fake.requests[1])
+    check = approval(rig)["spec_check"]
+    assert check["verdict"] == "ok"
+    notes = {n["key"]: n["data"]["response"]["verdict"] for n in check_notes(rig)}
+    assert len(notes) == 2
+    assert notes[f"speccheck:{check['request_sha']}:{check['response_sha']}"] == "ok"
