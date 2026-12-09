@@ -64,7 +64,7 @@ def _check(run: SpecRun, draft: SpecDraft) -> CheckRun:
 
 def _refuse(run: SpecRun, draft: SpecDraft) -> RunReport:
     """A draft whose criteria cannot all be sent (e.g. a repeated id) is never approvable."""
-    reason = f"{_unsendable(draft)}; each criterion needs its own id"
+    reason = _unsendable(draft) or "spec criteria cannot be sent"
     record = {"draft": draft.model_dump(), "verdict": "spec_check", "question": reason,
               "request_sha": None}
     return wait_for_human(run.session, record, reason)
