@@ -6,7 +6,7 @@ personal (~/.maggy/harness.yaml) < repo-locked (keys listed in `locked:`).
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 import yaml
@@ -16,6 +16,7 @@ from maggy.harness.errors import HarnessConfigError, schema_problems
 from maggy.harness.layering import deep_merge, key_paths, provenance_of, split_locked
 from maggy.harness.schema import HarnessProfile, shipped_defaults
 from maggy.harness.secrets import find_secret_keys
+from maggy.harness.spec_check_rules import repo_spec_check_problems, spec_check_notes
 
 REPO_PROFILE = Path(".maggy") / "harness.yaml"
 
@@ -24,6 +25,7 @@ REPO_PROFILE = Path(".maggy") / "harness.yaml"
 class ResolvedProfile:
     profile: HarnessProfile
     provenance: dict[str, str]
+    notes: dict[str, str] = field(default_factory=dict)  # section -> why it is effectively off
 
 
 def default_personal_path() -> Path:
@@ -38,8 +40,10 @@ def resolve_profile(repo_root: Path | None = None,
     locked = list(repo.get("locked") or [])
     repo_free, repo_held = split_locked(repo, locked)
     personal_free, _ = split_locked(personal, locked)
-    return _combine([("default", shipped_defaults()), ("repo", repo_free),
-                     ("personal", personal_free), ("repo-locked", repo_held)])
+    resolved = _combine([("default", shipped_defaults()), ("repo", repo_free),
+                         ("personal", personal_free), ("repo-locked", repo_held)])
+    notes = spec_check_notes(resolved.profile, locked, resolved.provenance)
+    return replace(resolved, notes=notes)
 
 
 def read_layer(path: Path, personal: bool = False) -> dict:
@@ -51,6 +55,7 @@ def read_layer(path: Path, personal: bool = False) -> dict:
         problems.append("locked: only allowed in the repo profile")
     problems += [] if personal else [f"{key}: only allowed in the personal profile"
                                      for key in _personal_only(raw)]
+    problems += [] if personal else repo_spec_check_problems(raw)
     if problems:
         raise HarnessConfigError(path, problems)
     try:

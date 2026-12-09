@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 from typing import Literal
+from urllib.parse import urlsplit
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 
 class Strict(BaseModel):
@@ -145,3 +146,27 @@ class Evidence(Strict):
 
     external_review: list[str] | Literal[False] = False
     publish_screenshots: bool = False  # upload secret-scanned screenshots to the PR
+
+
+SPEC_CHECK_URL = "https://ideavalidator-web.onrender.com"
+
+
+class SpecCheck(Strict):
+    """Requirements check of spec criteria by ideavalidator (opt-in: spec text leaves the
+    machine). provider/url beyond the defaults: personal profile only (loader enforces)."""
+
+    provider: Literal["none", "ideavalidator"] = "none"
+    url: str = SPEC_CHECK_URL
+    mode: Literal["advisory", "required"] = "advisory"
+    existing_app: bool | Literal["auto"] = "auto"
+    audience: str | None = None
+    author_rounds: int = Field(1, ge=0)
+    mcp: bool = True
+
+    @field_validator("url")
+    @classmethod
+    def _url_is_https(cls, value: str) -> str:
+        parts = urlsplit(value.strip())
+        if parts.scheme != "https" or not parts.hostname:
+            raise ValueError(f"spec_check.url must be https: {value!r}")
+        return value.strip()

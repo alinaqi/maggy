@@ -8,7 +8,7 @@ from pydantic import field_validator
 
 from maggy.harness.schema_sections import (
     Agents, Budget, Commands, Evidence, Gates, Hooks, Instructions, Intake, Models,
-    Permissions, Risk, Strict, Validation, Work, Worker,
+    Permissions, Risk, SpecCheck, Strict, Validation, Work, Worker,
 )
 
 
@@ -32,6 +32,7 @@ class HarnessProfile(Strict):
     risk: Risk = Risk()
     validation: Validation = Validation()
     evidence: Evidence = Evidence()
+    spec_check: SpecCheck = SpecCheck()
     locked: list[str] = []
 
     @field_validator("locked")
