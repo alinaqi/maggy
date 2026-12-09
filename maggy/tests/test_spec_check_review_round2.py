@@ -62,6 +62,7 @@ def test_over_limit_criterion_is_refused_not_approved_in_advisory(tmp_path: Path
     rig.reviewer.queue([fenced(review("ready"))])
     report = rig.runner.run_once()
     assert report.outcome == "waiting_human" and "AC1" in report.detail
+    assert "own id" not in report.detail  # the ids are fine; only the length is wrong
     assert fake.requests == [] and approval(rig) == {}
 
 

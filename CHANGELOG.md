@@ -50,6 +50,7 @@ Highlights (details in the sections below; `maggy-harness` package 0.2.1 -> 0.3.
 - A 200 response containing a lone surrogate (e.g. `"\ud800"`) is now `unavailable` (malformed) instead of crashing `maggy spec check --json`. Response decoding, redaction and validation moved to `maggy.speccheck.sanitize`, which keeps `client.py` within the 10-function limit. The doctor's `_entries` is now a method (3-parameter limit).
 - A draft whose criteria break the check's own request limits (text over 4000 chars or blank, more than 200 criteria) is refused and waits for a human, rather than reaching the service as "unavailable" and being approved in advisory mode. `sendable_pairs` reuses the request model's `Requirement` validator and `MAX_REQS`.
 - A 402 payment message with a lone surrogate has its invalid Unicode replaced (after redaction, before truncation), so the reason can be passed to `awg block` and the runner waits for a human instead of failing.
+- A refused draft's question now states only what is wrong (for example the length limit); it no longer always adds "each criterion needs its own id".
 
 ### Maggy: Personal Harness (Phase 6)
 
