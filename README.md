@@ -286,6 +286,7 @@ See [CHANGELOG.md](CHANGELOG.md) for full history.
 | [Getting Started](GETTING_STARTED.md) | Installation, prerequisites, first session walkthrough |
 | [Architecture v5](maggy/docs/architecture-v5.md) | System design, routing, dashboard |
 | [CLI Reference](maggy/docs/maggy-reference.md) | REPL commands, slash commands, routing |
+| [Spec check](docs/spec-check.md) | Validate spec acceptance criteria with ideavalidator (opt-in): modes, CLI, MCP sign-in, privacy |
 | [Telos RFC](https://github.com/alinaqi/alinaqi/blob/main/docs/Telos_RFC_v1.1.md) | Intent-grounded testing spec |
 | [Changelog](CHANGELOG.md) | Version history (current: v6.66.0) |
 

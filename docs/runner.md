@@ -134,6 +134,9 @@ intake -> stage:spec --(question)--> WAITING_HUMAN --(human answers, READY)--> s
   - `ready`: the WORK criteria become `[AC1] ...` lines (bumping the WORK version), one
     REQUIREMENT node per criterion, and a `spec-approved` DECISION recording the spec
     version and the criteria fingerprint. The item is re-tagged `stage:plan`.
+  - With `spec_check.provider: ideavalidator`, a `ready` draft is first checked by
+    ideavalidator's requirements check (advisory or required mode); see
+    [Spec check](spec-check.md).
 - **Plan** (`stage:plan`). If the criteria changed since approval, the item goes back to
   `stage:spec`. A read-only planner returns tasks (files, `depends_on`) and a per-criterion
   test plan, checked as an acyclic DAG covering every criterion. Children are created in
