@@ -11,7 +11,10 @@ import hashlib
 import json
 import re
 
+from pydantic import ValidationError
+
 from maggy.runner.stages.models import SpecDraft
+from maggy.speccheck.models import MAX_REQS, MAX_TEXT, Requirement
 
 SPEC_APPROVED = "spec-approved"
 CRITERION_ID = re.compile(r"^\[([^\]]{1,20})\]\s*(.*)$", re.DOTALL)
@@ -54,8 +57,9 @@ def criterion_lines(draft: SpecDraft) -> list[str]:
 
 
 def sendable_pairs(criteria: list[str]) -> list[dict[str, str]]:
-    """Every stored line as `{id, text}`; ValueError if one is not `[id] text` or ids repeat,
-    so a spec check never covers fewer criteria than were approved."""
+    """Every stored line as `{id, text}`; ValueError if one is not `[id] text`, ids repeat or
+    the request limits are broken, so a spec check never covers fewer criteria than were
+    approved and a draft the service would refuse is never treated as an outage."""
     lines = [line.strip() for line in criteria if line.strip()]
     pairs = criterion_pairs(lines)
     if len(pairs) != len(lines):
@@ -63,4 +67,17 @@ def sendable_pairs(criteria: list[str]) -> list[dict[str, str]]:
     repeated = duplicate_ids(pairs)
     if repeated:
         raise ValueError(f"duplicate criterion ids: {', '.join(repeated)}")
+    if len(pairs) > MAX_REQS:
+        raise ValueError(f"{len(pairs)} criteria; the check takes at most {MAX_REQS}")
+    for pair in pairs:
+        _within_limits(pair)
     return pairs
+
+
+def _within_limits(pair: dict[str, str]) -> None:
+    """The request model's own limits (non-blank text of at most MAX_TEXT chars)."""
+    try:
+        Requirement(**pair)
+    except ValidationError:
+        raise ValueError(f"criterion {pair['id']} breaks the check's limits "
+                         f"(non-blank text, at most {MAX_TEXT} chars)") from None

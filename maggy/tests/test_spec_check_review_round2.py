@@ -54,3 +54,25 @@ def test_lone_surrogate_in_a_200_body_is_unavailable() -> None:
            '"duration_ms":1,"contract":1}')
     outcome = IdeaValidatorClient(URL, KEY, transport=responder(200, raw)).check(sample_request())
     assert isinstance(outcome, CheckUnavailable) and "malformed" in outcome.reason
+
+
+def test_over_limit_criterion_is_refused_not_approved_in_advisory(tmp_path: Path) -> None:
+    rig, fake = check_rig(tmp_path, (result("ok"),))
+    rig.author.queue([fenced(draft("x" * 4001, "two"))])
+    rig.reviewer.queue([fenced(review("ready"))])
+    report = rig.runner.run_once()
+    assert report.outcome == "waiting_human" and "AC1" in report.detail
+    assert fake.requests == [] and approval(rig) == {}
+
+
+def test_too_many_criteria_are_not_sendable() -> None:
+    with pytest.raises(ValueError, match="at most 200"):
+        sendable_pairs([f"[AC{i}] t" for i in range(201)])
+
+
+def test_lone_surrogate_in_a_402_message_is_replaced() -> None:
+    outcome = IdeaValidatorClient(URL, KEY, transport=responder(402, '{"error":"no \\ud800 credit"}')
+                                  ).check(sample_request())
+    assert isinstance(outcome, CheckUnavailable)
+    outcome.reason.encode("utf-8")  # must not raise: the reason goes into awg argv
+    assert "credit" in outcome.reason
