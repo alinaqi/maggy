@@ -11,6 +11,8 @@ import hashlib
 import json
 import re
 
+from maggy.runner.stages.models import SpecDraft
+
 SPEC_APPROVED = "spec-approved"
 CRITERION_ID = re.compile(r"^\[([^\]]{1,20})\]\s*(.*)$", re.DOTALL)
 
@@ -33,3 +35,8 @@ def criterion_ids(criteria: list[str]) -> dict[str, str]:
     """criterion id -> text, from `[AC1] text` lines."""
     matches = [CRITERION_ID.match(line.strip()) for line in criteria]
     return {m.group(1): m.group(2) for m in matches if m}
+
+
+def criterion_lines(draft: SpecDraft) -> list[str]:
+    """The `[AC1] text` lines stored on the item for a drafted spec."""
+    return [f"[{c.id}] {c.text}" for c in draft.acceptance_criteria]

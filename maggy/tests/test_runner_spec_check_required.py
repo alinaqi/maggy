@@ -66,3 +66,12 @@ def test_verify_stage_refuses_a_non_ok_check_in_required_mode(tmp_path: Path) ->
     report = rig.runner.run_once()
     assert report.outcome == "spec_stale" and "not ok" in report.detail
     assert "stage:spec" in rig.awg.items[rig.ref].capabilities
+
+
+def test_padded_criterion_text_keeps_the_check_fresh(tmp_path: Path) -> None:
+    rig, _ = check_rig(tmp_path, (result("ok"),), REQUIRED)
+    rig.author.queue([fenced(draft("  Export writes CSV ", "\tImport reads CSV\n"))])
+    rig.reviewer.queue([fenced(review("ready"))])
+    assert rig.runner.run_once().outcome == "spec_approved"
+    rig.author.queue([fenced(plan())])
+    assert rig.runner.run_once().outcome == "planned"

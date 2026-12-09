@@ -12,7 +12,7 @@ from __future__ import annotations
 from maggy.runner.awg_types import NodeSpec, WorkUpdate
 from maggy.runner.session import RunReport, Session
 from maggy.runner.stages.models import SpecDraft, SpecReview
-from maggy.runner.stages.spec_version import SPEC_APPROVED, criteria_sha
+from maggy.runner.stages.spec_version import SPEC_APPROVED, criteria_sha, criterion_lines
 
 NEXT_STAGE = "stage:plan"
 
@@ -42,7 +42,7 @@ def approve(session: Session, shown: dict, approved: tuple[SpecDraft, dict | Non
     """Criteria, REQUIREMENT nodes and the spec-approved DECISION (with `spec_check` when the
     requirements check ran), then hand the item to the plan stage."""
     (draft, spec_check), claim, awg = approved, session.claim, session.awg
-    criteria = [f"[{c.id}] {c.text}" for c in draft.acceptance_criteria]
+    criteria = criterion_lines(draft)
     session.verify()
     spec_version = int(awg.update(claim, WorkUpdate(acceptance_criteria=criteria))["version"])
     _requirements(session, draft)
