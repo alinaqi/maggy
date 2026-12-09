@@ -25,6 +25,12 @@ _PROVIDER_KEYS = (
 _XDG_DIRS = ("XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_STATE_HOME", "XDG_CACHE_HOME")
 
 
+def _hidden_provider_keys() -> tuple[str, ...]:
+    """Provider keys to hide; PALGU_API_KEY stays for the opted-in live spec-check test."""
+    live = os.environ.get("MAGGY_LIVE_SPECCHECK") == "1"
+    return tuple(k for k in _PROVIDER_KEYS if not (live and k == "PALGU_API_KEY"))
+
+
 def _isolate_environment() -> str:
     """Point HOME at a temp dir, drop ~/bin from PATH, hide provider keys and XDG dirs."""
     real_bin = str(Path.home() / "bin")
@@ -32,7 +38,7 @@ def _isolate_environment() -> str:
     os.environ["HOME"] = home
     paths = os.environ.get("PATH", "").split(os.pathsep)
     os.environ["PATH"] = os.pathsep.join(p for p in paths if p != real_bin)
-    for key in (*_PROVIDER_KEYS, *_XDG_DIRS):
+    for key in (*_hidden_provider_keys(), *_XDG_DIRS):
         os.environ.pop(key, None)
     return home
 

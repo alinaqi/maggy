@@ -36,6 +36,15 @@ Highlights (details in the sections below; `maggy-harness` package 0.2.1 -> 0.3.
 #### Fixed
 - Spec check annotations are now keyed `speccheck:<request_sha>:<response_sha>`, and the `spec-approved` DECISION's `spec_check` records `response_sha`. AWG keeps the first record when a key repeats, and the service is not deterministic. So when the same request was checked twice with different answers (the author's revision left the criteria unchanged, or a human resume changed nothing), the annotation kept the old answer while the DECISION had the new verdict. The PR body could then print `ok: 0 blocker, 0 major, 0 minor` above a list of stale findings. The PR evidence now reads its findings from the annotation of the answer the DECISION names. A DECISION recorded before this change still reads `speccheck:<request_sha>`.
 - Required-mode spec check no longer loops between the spec and plan stages when a criterion's text has leading or trailing whitespace. The spec stage now builds the check request from the same stored `[ACn] text` lines (via `criterion_ids`) that the plan and verify stages rebuild it from, so the recorded `request_sha` matches. This also removes the false `gap: stale` PR evidence row in advisory mode.
+- `harness doctor` compares the stored ideavalidator MCP entry with the one the current `spec_check.url` would write and warns when it differs, instead of reporting "wired".
+- `doctor --probe` reports `InvalidURL` as a probe failure instead of crashing before the findings print.
+- A spec draft that reuses a criterion id is never approved (it waits for a human, even in advisory mode), and the required-mode freshness rebuild rejects duplicate ids instead of silently keeping the last text.
+- The spec stage verifies STOP and the live fence before sending the check, so a late STOP cannot spend Palgu credit.
+- `maggy spec` no longer imports `typer._click`, so the CLI loads on every Typer the package allows (usage errors still exit 4).
+- The client decodes JSON before redacting the key, so `\u00xx` escapes cannot hide it in `summary` or other strings; the 402 message is redacted before truncation; deeply nested bodies are `unavailable` rather than a `RecursionError`.
+- An unreadable or non-UTF-8 Palgu token file raises `PalguKeyError` (sanitized, no chained exception) instead of crashing runner setup.
+- `maggy spec check` fallback ids (`AC<n>`) never collide with explicit `[AC1]` ids, and unreadable spec files exit 4 via `SpecSourceError`.
+- Test setup keeps `PALGU_API_KEY` for the live spec-check test when `MAGGY_LIVE_SPECCHECK=1`, and hides it otherwise.
 
 ### Maggy: Personal Harness (Phase 6)
 

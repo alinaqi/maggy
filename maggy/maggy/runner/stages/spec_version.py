@@ -31,10 +31,21 @@ def spec_is_current(approval: dict | None, criteria: list[str]) -> bool:
     return bool(criteria) and data.get("criteria_sha") == criteria_sha(criteria)
 
 
-def criterion_ids(criteria: list[str]) -> dict[str, str]:
-    """criterion id -> text, from `[AC1] text` lines."""
+def criterion_pairs(criteria: list[str]) -> list[dict[str, str]]:
+    """`{id, text}` for every `[AC1] text` line, in order, duplicates kept."""
     matches = [CRITERION_ID.match(line.strip()) for line in criteria]
-    return {m.group(1): m.group(2) for m in matches if m}
+    return [{"id": m.group(1), "text": m.group(2)} for m in matches if m]
+
+
+def duplicate_ids(pairs: list[dict[str, str]]) -> list[str]:
+    """Ids used by more than one criterion, first-seen order."""
+    ids = [pair["id"] for pair in pairs]
+    return sorted({i for i in ids if ids.count(i) > 1}, key=ids.index)
+
+
+def criterion_ids(criteria: list[str]) -> dict[str, str]:
+    """criterion id -> text, from `[AC1] text` lines (a duplicate id keeps the last text)."""
+    return {pair["id"]: pair["text"] for pair in criterion_pairs(criteria)}
 
 
 def criterion_lines(draft: SpecDraft) -> list[str]:

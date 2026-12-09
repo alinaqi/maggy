@@ -18,12 +18,12 @@ from maggy.harness.emitters import Scope
 from maggy.harness.fs_safe import read_text
 from maggy.harness.loader import ResolvedProfile
 from maggy.harness.lock import load_lock
-from maggy.harness.regions import extract
+from maggy.harness.regions import extract, region_text
 from maggy.harness.schema import HarnessProfile
 from maggy.harness.schema_sections import SPEC_CHECK_URL
 
 OPT_IN = "spec_check: off (opt-in: set spec_check.provider: ideavalidator in ~/.maggy/harness.yaml)"
-Entry = tuple[str, Path, str, str]  # agent, config path, region id, format
+Entry = tuple[str, Path, str, str, str]  # agent, config path, region id, format, expected
 
 
 @dataclass
@@ -81,13 +81,22 @@ class SpecCheckDoctor:
 
     def _wired(self) -> None:
         scopes = [self._scope("user")] + ([self._scope("project")] if self.repo else [])
-        entries = [e for scope in scopes for e in _entries(self.env, self.agents, scope)]
+        url = self.resolved.profile.spec_check.url
+        entries = [e for scope in scopes for e in _entries(self.env, self.agents, scope, url)]
         for agent in self.agents:
-            where = [path for name, path, rid, fmt in entries if name == agent and _on_disk(path, rid, fmt)]
-            if where:
-                self.found.info.append(f"{agent}: ideavalidator MCP wired in {where[0]}")
-            else:
-                self.found.warnings.append(f"{agent}: ideavalidator MCP not wired (run `maggy harness apply`)")
+            stored = [(path, _stored(path, rid, fmt), want)
+                      for name, path, rid, fmt, want in entries if name == agent]
+            self._wired_agent(agent, [s for s in stored if s[1] is not None])
+
+    def _wired_agent(self, agent: str, found: list[tuple[Path, str, str]]) -> None:
+        current = [path for path, text, want in found if text == want]
+        if current:
+            self.found.info.append(f"{agent}: ideavalidator MCP wired in {current[0]}")
+        elif found:
+            self.found.warnings.append(f"{agent}: ideavalidator MCP entry in {found[0][0]} differs "
+                                       "from spec_check.url (run `maggy harness apply`)")
+        else:
+            self.found.warnings.append(f"{agent}: ideavalidator MCP not wired (run `maggy harness apply`)")
 
     def _leftovers(self) -> None:
         """Under a repo lock: Maggy's entries are removed by apply; user-added ones are reported."""
@@ -95,8 +104,8 @@ class SpecCheckDoctor:
             return
         scope = self._scope("project")
         lock = load_lock(scope.context().lock_path)
-        for agent, path, rid, fmt in _entries(self.env, self.agents, scope):
-            if not _on_disk(path, rid, fmt):
+        for agent, path, rid, fmt, _ in _entries(self.env, self.agents, scope, SPEC_CHECK_URL):
+            if _stored(path, rid, fmt) is None:
                 continue
             if lock.get(path, rid) is not None:
                 self.found.warnings.append(f"{agent}: managed ideavalidator MCP entry in {path}; "
@@ -110,18 +119,20 @@ class SpecCheckDoctor:
         return Scope(kind=kind, root=root.resolve(), home=self.env.home)
 
 
-def _entries(env: ToolEnv, agents: list[str], scope: Scope) -> list[Entry]:
-    """Where each agent's emitter puts the ideavalidator server in this scope."""
+def _entries(env: ToolEnv, agents: list[str], scope: Scope, url: str) -> list[Entry]:
+    """Where each agent's emitter puts the ideavalidator server in this scope, and the text
+    it would write there for `url`."""
     wired = HarnessProfile.model_validate({"work": {"provider": "none"},
-                                           "spec_check": {"provider": "ideavalidator"}})
-    return [(emitter.agent, spec.path, rid, spec.format)
+                                           "spec_check": {"provider": "ideavalidator", "url": url}})
+    return [(emitter.agent, spec.path, rid, spec.format, region_text(spec.format, spec.regions[rid]))
             for emitter in emitters_for(agents, env.sources)
             for spec in emitter.managed_files(wired, scope)
             for rid in spec.regions if rid.endswith(".ideavalidator")]
 
 
-def _on_disk(path: Path, rid: str, fmt: str) -> bool:
+def _stored(path: Path, rid: str, fmt: str) -> str | None:
+    """The region text on disk, or None when absent or unreadable."""
     try:
-        return extract(fmt, read_text(path), [rid])[rid] is not None
+        return extract(fmt, read_text(path), [rid])[rid]
     except ValueError:
-        return False
+        return None

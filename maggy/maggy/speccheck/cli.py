@@ -7,12 +7,11 @@ and is never printed, logged or put in argv.
 
 from __future__ import annotations
 
+import inspect
 from dataclasses import dataclass
 from pathlib import Path
 
 import typer
-from typer._click.core import Context
-from typer._click.exceptions import UsageError
 from typer.core import TyperCommand
 
 from maggy.harness.cli.command import options_command
@@ -22,6 +21,12 @@ from maggy.speccheck.cli_auth import login, logout
 from maggy.speccheck.cli_env import SpecCliEnv, get_spec_env
 from maggy.speccheck.models import CheckRequest
 from maggy.speccheck.spec_source import SpecSourceError, load_spec
+
+# The click module Typer's commands are built on (the click package, or the copy newer Typer
+# vendors): its UsageError is the one parse_args raises, whatever the Typer version.
+_CLICK = inspect.getmodule(TyperCommand.__mro__[1])
+UsageError = _CLICK.UsageError
+Context = typer.Context
 
 app = typer.Typer(help="Check spec acceptance criteria with ideavalidator (opt-in).",
                   no_args_is_help=True)

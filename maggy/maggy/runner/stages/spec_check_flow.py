@@ -16,7 +16,7 @@ from maggy.runner.session import RunReport, Session
 from maggy.runner.stages.models import SpecDraft, SpecReview
 from maggy.runner.stages.spec_check import CheckRun, decision_record, run_check
 from maggy.runner.stages.spec_gate import apply_verdict, approve, wait_for_human
-from maggy.runner.stages.spec_version import criterion_ids, criterion_lines
+from maggy.runner.stages.spec_version import criterion_lines, criterion_pairs, duplicate_ids
 from maggy.runner.stages.spec_prompt import SpecContext, review_prompt, revision_prompt
 from maggy.runner.stages.structured import ask_structured
 from maggy.speccheck import CheckResult, CheckUnavailable, Finding
@@ -34,6 +34,9 @@ class SpecRun:
 
 
 def checked_spec(run: SpecRun, draft: SpecDraft) -> RunReport:
+    repeated = duplicate_ids(criterion_pairs(criterion_lines(draft)))
+    if repeated:
+        return _duplicates(run, draft, repeated)
     check = _check(run, draft)
     for _ in range(run.session.config.profile.spec_check.author_rounds):
         if check.status != "gap":
@@ -46,9 +49,15 @@ def checked_spec(run: SpecRun, draft: SpecDraft) -> RunReport:
 
 
 def _check(run: SpecRun, draft: SpecDraft) -> CheckRun:
-    texts = criterion_ids(criterion_lines(draft))  # as plan/verify rebuild it from the item
-    requirements = [{"id": rid, "text": text} for rid, text in texts.items()]
-    return run_check(run.session, requirements)
+    return run_check(run.session, criterion_pairs(criterion_lines(draft)))
+
+
+def _duplicates(run: SpecRun, draft: SpecDraft, ids: list[str]) -> RunReport:
+    """A draft that reuses a criterion id is never approvable: ask the human to fix it."""
+    reason = f"duplicate criterion ids: {', '.join(ids)}; each criterion needs its own id"
+    record = {"draft": draft.model_dump(), "verdict": "spec_check", "question": reason,
+              "request_sha": None}
+    return wait_for_human(run.session, record, reason)
 
 
 def _revise(run: SpecRun, draft: SpecDraft, result: CheckResult) -> tuple[SpecDraft, SpecReview]:

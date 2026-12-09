@@ -7,6 +7,7 @@ the first plain paragraph. An AWG item gives title + description and its criteri
 
 from __future__ import annotations
 
+import itertools
 import json
 import re
 from pathlib import Path
@@ -53,14 +54,16 @@ def awg_spec(shown: dict) -> Spec:
     title = str(work.get("title") or context.get("goal") or "").strip()
     body = str(work.get("description") or context.get("description") or "").strip()
     raw = work.get("acceptance_criteria") or context.get("acceptance_criteria") or []
-    return "\n\n".join(p for p in (title, body) if p), [_criterion(i, str(c))
-                                                         for i, c in enumerate(raw, 1)]
+    return "\n\n".join(p for p in (title, body) if p), _criteria([str(c) for c in raw])
 
 
-def _criterion(index: int, raw: str) -> dict:
-    match = _BARE.match(raw)
-    return {"id": match.group(1), "text": match.group(2)} if match else \
-        {"id": f"AC{index}", "text": raw.strip()}
+def _criteria(raw: list[str]) -> list[dict]:
+    """Explicit `[id]` criteria keep their id; the rest get the next unused AC<n>."""
+    matches = [_BARE.match(text) for text in raw]
+    taken = {m.group(1) for m in matches if m}
+    spare = (f"AC{n}" for n in itertools.count(1) if f"AC{n}" not in taken)
+    return [{"id": m.group(1), "text": m.group(2)} if m
+            else {"id": next(spare), "text": text.strip()} for m, text in zip(matches, raw)]
 
 
 def fetch_awg(tools: ToolEnv, ref: str) -> dict:
@@ -75,11 +78,18 @@ def fetch_awg(tools: ToolEnv, ref: str) -> dict:
     return shown
 
 
+def _read(path: Path) -> str:
+    try:
+        return path.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        raise SpecSourceError(f"cannot read spec file {path} (unreadable or not UTF-8)") from None
+
+
 def load_spec(target: str, tools: ToolEnv) -> Spec:
     """A file path wins; else an AWG ref; else a usage error."""
     path = Path(target)
     if path.is_file():
-        return markdown_spec(path.read_text(encoding="utf-8"))
+        return markdown_spec(_read(path))
     if _AWG_REF.match(target):
         return awg_spec(fetch_awg(tools, target))
     raise SpecSourceError(f"no such spec file or AWG ref: {target}")
