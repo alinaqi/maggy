@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from maggy.runner.session import Session
 from maggy.runner.stages.spec_check import check_enabled, item_request
-from maggy.runner.stages.spec_version import criteria_sha, criterion_pairs, spec_is_current
+from maggy.runner.stages.spec_version import criteria_sha, sendable_pairs, spec_is_current
 from maggy.speccheck import request_sha
 
 STALE = "acceptance criteria changed since spec approval; back to the spec stage"
@@ -42,7 +42,7 @@ def _check_refusal(session: Session, check: dict | None) -> str | None:
 
 def current_request_sha(session: Session, criteria: list[str]) -> str | None:
     """The request sha of the item as it is now, or None when no request can be built."""
-    try:  # the full list: a duplicate id fails the request's uniqueness check
-        return request_sha(item_request(session, criterion_pairs(criteria)))
+    try:  # every stored line, ids unique: anything else cannot be the checked request
+        return request_sha(item_request(session, sendable_pairs(criteria)))
     except ValueError:
         return None

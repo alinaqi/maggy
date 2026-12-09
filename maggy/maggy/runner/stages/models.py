@@ -12,7 +12,8 @@ class Shape(BaseModel):
 
 
 class Criterion(Shape):
-    id: str = Field(min_length=1, max_length=20)
+    # Stored as "[<id>] <text>": the id must round-trip through that line format.
+    id: str = Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,19}$")
     text: str = Field(min_length=1)
     kind: Literal["functional", "ui", "nonfunctional"]
     testable: bool
