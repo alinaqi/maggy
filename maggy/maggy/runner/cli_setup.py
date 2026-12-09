@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import shutil
 from dataclasses import dataclass
 from pathlib import Path
@@ -14,6 +15,7 @@ from maggy.runner.awg_types import AwgCliConfig
 from maggy.runner.config import RunnerConfig
 from maggy.runner.loop import Runner
 from maggy.runner.publish import publisher_for
+from maggy.speccheck.factory import spec_checker_for
 from maggy.worker.adapter_loader import load_adapter, load_adapters
 from maggy.worker.assemble import default_state_dir
 from maggy.worker.git_ops import run_git
@@ -49,7 +51,9 @@ def build_runner(opts: RunCliOptions) -> Runner:
     client = CliAwgClient(_awg_config(state, opts.awg_bin))
     config = RunnerConfig(repo=repo, state_dir=state, adapter=adapter, profile=profile,
                           project=opts.project or repo.name, adapters=load_adapters(),
-                          pr_step=publisher_for(client, repo, state))
+                          pr_step=publisher_for(client, repo, state),
+                          spec_checker=spec_checker_for(profile.spec_check, os.environ,
+                                                        Path.home()))
     return Runner(client, config)
 
 

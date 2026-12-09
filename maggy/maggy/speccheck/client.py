@@ -1,7 +1,7 @@
 """IdeaValidatorClient: one POST per check, every failure -> CheckUnavailable(reason).
 
 Redirects are not followed (the Bearer is never re-sent), bodies are capped, and the key is
-kept out of repr, reasons and logs (any echo of it in a body is redacted).
+kept out of repr, reasons, logs and parsed results (any echo of it in a body is redacted).
 """
 
 from __future__ import annotations
@@ -66,7 +66,7 @@ class IdeaValidatorClient:
 
     def _interpret(self, status: int, raw: bytes) -> Outcome:
         if status == 200:
-            return _parse(raw)
+            return _parse(self._redact(raw.decode("utf-8", errors="replace")).encode("utf-8"))
         if 300 <= status < 400:
             return CheckUnavailable(f"redirect ({status}) refused")
         if status == 402:

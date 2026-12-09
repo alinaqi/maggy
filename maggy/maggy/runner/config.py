@@ -8,6 +8,7 @@ from pathlib import Path
 
 from maggy.harness.schema import HarnessProfile
 from maggy.runner.pr_evidence.council import ReviewCouncil
+from maggy.speccheck.fake import SpecChecker
 from maggy.worker.adapter_spec import AdapterSpec
 
 PrStep = Callable[..., object]  # (claim, result[, evidence markdown])
@@ -46,3 +47,4 @@ class RunnerConfig:
     vision: list | None = None  # verify-stage vision backends; None: local Ollama Qwen-VL
     council: ReviewCouncil | None = None  # verify-stage PR review; None: a recorded gap
     uploader: Callable[[Path], str] | None = None  # screenshot uploads (publish_screenshots)
+    spec_checker: SpecChecker | None = None  # requirements check (spec_check.provider); fake in tests

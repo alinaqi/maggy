@@ -1,6 +1,7 @@
 """The plan stage (RFC §2.4, §2.5) for items claimed with `stage:plan`.
 
-The spec must still be the approved one (else back to `stage:spec`). A read-only planner
+The spec must still be the approved one, with a fresh `ok` requirements check in required
+mode (else back to `stage:spec`). A read-only planner
 returns a structured Plan, checked as a DAG covering every criterion (one retry, then the
 stage fails before any graph mutation). Its children, links and validations are built in
 BACKLOG under `stage:pending` (a stage no runner holds, so `awg create`'s READY default
@@ -21,9 +22,8 @@ from maggy.runner.stages.plan_models import Plan, checked_plan
 from maggy.runner.stages.plan_prompt import plan_prompt
 from maggy.runner.stages.spec_gate import with_stage
 from maggy.runner.stages.spec_prompt import SpecContext
-from maggy.runner.stages.spec_version import (
-    SPEC_APPROVED, criteria_sha, criterion_ids, latest, spec_is_current,
-)
+from maggy.runner.stages.spec_check_gate import spec_refusal
+from maggy.runner.stages.spec_version import SPEC_APPROVED, criteria_sha, criterion_ids, latest
 from maggy.runner.stages.structured import ask_structured
 from maggy.runner.stages.worker import StageWorkers
 from maggy.runner.workspace import prepare_workspace
@@ -34,8 +34,9 @@ def run_plan(session: Session, shown: dict) -> RunReport:
     claim, awg = session.claim, session.awg
     decisions = awg.decisions(claim.ref)
     approval = latest(decisions, SPEC_APPROVED)
-    if not spec_is_current(approval, claim.acceptance_criteria):
-        return back_to_spec(session, shown)
+    refusal = spec_refusal(session, approval)
+    if refusal:
+        return back_to_spec(session, shown, refusal)
     key = f"plan-{criteria_sha(claim.acceptance_criteria)[:12]}"
     record = annotation_data(awg.annotations(claim.ref), key)
     if record is None:
