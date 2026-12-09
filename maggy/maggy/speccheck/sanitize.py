@@ -43,11 +43,12 @@ def parse(raw: bytes, redact: Callable[[str], str]) -> Outcome:
 
 def message(raw: bytes, redact: Callable[[str], str]) -> str:
     """Palgu's 402 message: the JSON `error`/`message` field, else the text; redacted whole,
-    then normalized and shortened."""
+    invalid Unicode replaced (the reason reaches awg argv), then normalized and shortened."""
     text = raw.decode("utf-8", errors="replace")
     try:
         data = json.loads(raw)
         text = str(data.get("error") or data.get("message") or text)
     except (ValueError, AttributeError, RecursionError):
         pass
-    return " ".join(redact(text).split())[:300] or "payment required"
+    clean = redact(text).encode("utf-8", errors="replace").decode("utf-8")  # no lone surrogates
+    return " ".join(clean.split())[:300] or "payment required"
