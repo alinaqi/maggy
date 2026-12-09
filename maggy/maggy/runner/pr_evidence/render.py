@@ -27,11 +27,11 @@ def render_record(record: EvidenceRecord, env: Mapping[str, str] | None = None) 
     lines = ["## Evidence", "", f"- Ticket: `{record.ref}`",
              f"- Spec version: `{record.spec_version}`", f"- Tested commit: `{record.sha}`",
              f"- Gate: {GATE_TEXT[gate(record)]}", *_commands(record), "", *HEAD, *map(_row, record.rows),
-             _impact(record), "",
+             *_tail_rows(record), "",
              "### Review council", "",
              *([_finding(f) for f in record.findings] or ["No blocking findings."]), "",
              "### Verification gaps", "", *(f"- {_text(g)}" for g in record.gaps or ["none"]),
-             ""]
+             "", *_spec_findings(record)]
     return "\n".join(lines + _screenshots(record))
 
 
@@ -47,9 +47,19 @@ def _commands(record: EvidenceRecord) -> list[str]:
     return [f"- Repo commands failed: {names}"] if names else []
 
 
-def _impact(record: EvidenceRecord) -> str:
-    """The release impact as the table's last row (factory doc §5 PR evidence table)."""
-    return f"| Release impact | - | - | - | {_cell(record.release_impact or 'not recorded')} | - |"
+def _tail_rows(record: EvidenceRecord) -> list[str]:
+    """The Spec check row (plan B4, when recorded), then the release impact as the table's
+    last row (factory doc §5 PR evidence table)."""
+    spec = [f"| Spec check | - | - | - | {_cell(record.spec_check)} | - |"]
+    impact = f"| Release impact | - | - | - | {_cell(record.release_impact or 'not recorded')} | - |"
+    return [*(spec if record.spec_check else []), impact]
+
+
+def _spec_findings(record: EvidenceRecord) -> list[str]:
+    if not record.spec_findings:
+        return []
+    return ["### Spec check findings", "",
+            *(f"- {_text(line)[:300]}" for line in record.spec_findings), ""]
 
 
 def _artifact(ref: ArtifactRef) -> str:

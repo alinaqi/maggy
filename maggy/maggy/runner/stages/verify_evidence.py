@@ -20,6 +20,7 @@ from maggy.runner.pr_evidence.render import render_record
 from maggy.runner.pr_evidence.screens import ScreenPolicy, with_screenshots
 from maggy.runner.publish_git import default_base
 from maggy.runner.session import Session
+from maggy.runner.stages.spec_check_evidence import spec_check_evidence
 from maggy.runner.stages.spec_version import criteria_sha
 from maggy.runner.verify.run import VerifyOutcome
 from maggy.worker.models import WorkerResult
@@ -37,10 +38,11 @@ def evidence_record(session: Session, outcome: VerifyOutcome, scanned: Scanned) 
     session.log("review_council", {"blocking": len(council.blocking), "gap": council.gap})
     inputs = RecordInputs(claim.ref, str(claim.version), outcome, list(claim.acceptance_criteria),
                           scanned, config.state_dir, _not_applicable(session))
-    record = build_record(inputs)
+    record, (spec_row, spec_findings) = build_record(inputs), spec_check_evidence(session)
     record = replace(record, findings=council.blocking, council_failed=council.failed,
                      gaps=(*record.gaps, *([council.gap] if council.gap else [])),
-                     release_impact=release_impact(session))
+                     release_impact=release_impact(session), spec_check=spec_row,
+                     spec_findings=spec_findings)
     return with_screenshots(record, ScreenPolicy(config.profile, config.uploader,
                                                  config.state_dir))
 

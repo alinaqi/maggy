@@ -5,7 +5,10 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
+from maggy.harness.loader import ResolvedProfile
+from maggy.harness.schema import HarnessProfile
 from maggy.harness.schema_sections import SpecCheck
+from maggy.runner.cli_setup import spec_check_setup
 from maggy.speccheck import CheckUnavailable, IdeaValidatorClient, palgu_token_path
 from maggy.speccheck.factory import spec_checker_for
 from speccheck_helpers import KEY, sample_request
@@ -36,3 +39,9 @@ def test_loose_token_file_is_unavailable(tmp_path: Path) -> None:
     outcome = spec_checker_for(ON, {}, tmp_path).check(sample_request())
     assert isinstance(outcome, CheckUnavailable) and "0600" in outcome.reason
     assert KEY not in outcome.reason
+
+
+def test_runner_setup_carries_the_repo_lock_note(tmp_path: Path) -> None:
+    resolved = ResolvedProfile(HarnessProfile(), {}, {"spec_check": "locked off"})
+    setup = spec_check_setup(resolved, {}, tmp_path)
+    assert setup == {"spec_checker": None, "spec_check_note": "locked off"}

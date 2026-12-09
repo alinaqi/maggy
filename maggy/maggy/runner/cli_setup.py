@@ -4,12 +4,13 @@ from __future__ import annotations
 
 import os
 import shutil
+from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
 import typer
 
-from maggy.harness.loader import resolve_profile
+from maggy.harness.loader import ResolvedProfile, resolve_profile
 from maggy.runner.awg_cli import CliAwgClient
 from maggy.runner.awg_types import AwgCliConfig
 from maggy.runner.config import RunnerConfig
@@ -42,7 +43,8 @@ def build_runner(opts: RunCliOptions) -> Runner:
     """Refused when no adapter is configured, a launch would be refused, or tokens are missing."""
     state = state_of(opts.state_dir)
     repo = Path(run_git(opts.repo, ["rev-parse", "--show-toplevel"]))
-    profile = resolve_profile(repo).profile
+    resolved = resolve_profile(repo)
+    profile = resolved.profile
     name = opts.adapter or profile.worker.adapter or profile.agents.default
     if not name:
         raise Refused("no adapter: pass --adapter or set worker.adapter in the profile")
@@ -52,9 +54,14 @@ def build_runner(opts: RunCliOptions) -> Runner:
     config = RunnerConfig(repo=repo, state_dir=state, adapter=adapter, profile=profile,
                           project=opts.project or repo.name, adapters=load_adapters(),
                           pr_step=publisher_for(client, repo, state),
-                          spec_checker=spec_checker_for(profile.spec_check, os.environ,
-                                                        Path.home()))
+                          **spec_check_setup(resolved, os.environ, Path.home()))
     return Runner(client, config)
+
+
+def spec_check_setup(resolved: ResolvedProfile, env: Mapping[str, str], home: Path) -> dict:
+    """The RunnerConfig spec-check fields: the checker and why the check is off, if locked."""
+    return {"spec_checker": spec_checker_for(resolved.profile.spec_check, env, home),
+            "spec_check_note": resolved.notes.get("spec_check", "")}
 
 
 def runner_token_files(state: Path) -> tuple[Path, Path]:

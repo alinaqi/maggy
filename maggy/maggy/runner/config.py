@@ -48,3 +48,4 @@ class RunnerConfig:
     council: ReviewCouncil | None = None  # verify-stage PR review; None: a recorded gap
     uploader: Callable[[Path], str] | None = None  # screenshot uploads (publish_screenshots)
     spec_checker: SpecChecker | None = None  # requirements check (spec_check.provider); fake in tests
+    spec_check_note: str = ""  # why the check is off (a repo lock), from ResolvedProfile.notes
