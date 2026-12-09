@@ -42,3 +42,5 @@ def show(ctx: typer.Context, repo: Path = REPO) -> None:
     for path, value in rows:
         shown = value if isinstance(value, str) else json.dumps(value)
         typer.echo(f"{path:<{width}}  {shown}  {source_of(path, resolved.provenance)}")
+    for section, reason in resolved.notes.items():
+        typer.echo(f"note: {section}: {reason}")
