@@ -1,12 +1,26 @@
 # Changelog
 
-All notable changes to Claude Bootstrap will be documented in this file.
+All notable changes to Claude Bootstrap and Maggy will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
 ## [Unreleased]
+
+## [6.68.0] - 2026-12-09
+
+Highlights (details in the sections below; `maggy-harness` package 0.2.1 -> 0.3.0):
+- **Personal harness:** one layered profile (`~/.maggy/harness.yaml` + repo `.maggy/harness.yaml`) compiled into Claude Code, Codex, OpenCode and pi configs (`maggy harness init/show/doctor/diff/apply`), with AWG wiring and per-agent scoped tokens. T3 Code inherits the native configs.
+- **Headless worker:** one interface and YAML adapters for the four agent CLIs, with permission profiles, env scrubbing, budgets, deadlines and fail-closed sandboxing.
+- **Runner (`maggy run`) on AWG:** labelled issue -> spec (one question when ambiguous) -> plan with per-criterion validations -> build with RED/GREEN regression proof -> verify (functional, visual baselines, vision review) -> draft PR with a per-criterion evidence table. Every side effect is fenced; it never merges.
+- **Spec check:** opt-in validation of spec acceptance criteria with ideavalidator, in the runner (advisory or required), from the CLI (`maggy spec check`) and in agents over MCP.
+- **Cleanup:** duplicate legacy paths removed (dead orchestrator modules, council/, contracts/, unused provider plugins, cortex-mcp, stub routes and scripts); Mnemos consolidated on `scripts/mnemos`; suite green and hermetic in CI.
+
+### Release housekeeping
+
+#### Changed
+- Version 6.68.0: README badge, `maggy-harness` 0.3.0 (`pyproject.toml`, `maggy.__version__`). The API (`create_app`) now reports `maggy.__version__` instead of a hard-coded `0.2.1`; `tests/test_version_consistency.py` keeps the package, pyproject and API versions in step.
 
 ### Spec check (ideavalidator)
 
