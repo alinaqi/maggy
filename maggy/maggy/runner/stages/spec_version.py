@@ -51,3 +51,16 @@ def criterion_ids(criteria: list[str]) -> dict[str, str]:
 def criterion_lines(draft: SpecDraft) -> list[str]:
     """The `[AC1] text` lines stored on the item for a drafted spec."""
     return [f"[{c.id}] {c.text}" for c in draft.acceptance_criteria]
+
+
+def sendable_pairs(criteria: list[str]) -> list[dict[str, str]]:
+    """Every stored line as `{id, text}`; ValueError if one is not `[id] text` or ids repeat,
+    so a spec check never covers fewer criteria than were approved."""
+    lines = [line.strip() for line in criteria if line.strip()]
+    pairs = criterion_pairs(lines)
+    if len(pairs) != len(lines):
+        raise ValueError("a criterion line is not a stored criterion ([id] text)")
+    repeated = duplicate_ids(pairs)
+    if repeated:
+        raise ValueError(f"duplicate criterion ids: {', '.join(repeated)}")
+    return pairs

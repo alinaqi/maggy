@@ -45,6 +45,9 @@ Highlights (details in the sections below; `maggy-harness` package 0.2.1 -> 0.3.
 - An unreadable or non-UTF-8 Palgu token file raises `PalguKeyError` (sanitized, no chained exception) instead of crashing runner setup.
 - `maggy spec check` fallback ids (`AC<n>`) never collide with explicit `[AC1]` ids, and unreadable spec files exit 4 via `SpecSourceError`.
 - Test setup keeps `PALGU_API_KEY` for the live spec-check test when `MAGGY_LIVE_SPECCHECK=1`, and hides it otherwise.
+- Every spec draft, including each author revision, must be sendable intact before it is checked or approved. Previously a revised draft with a repeated criterion id was approved in advisory mode as "unavailable". Now any draft whose criteria cannot all be sent waits for a human (never approved).
+- Criterion ids must match `^[A-Za-z0-9][A-Za-z0-9_.-]{0,19}$` so they round-trip through the stored `[id] text` line (a malformed id is retried by the author). `sendable_pairs` rejects any stored line that is not `[id] text`, instead of dropping it and checking fewer criteria than were approved; the required-mode freshness check treats such a spec as stale.
+- A 200 response containing a lone surrogate (e.g. `"\ud800"`) is now `unavailable` (malformed) instead of crashing `maggy spec check --json`. Response decoding, redaction and validation moved to `maggy.speccheck.sanitize`, which keeps `client.py` within the 10-function limit. The doctor's `_entries` is now a method (3-parameter limit).
 
 ### Maggy: Personal Harness (Phase 6)
 

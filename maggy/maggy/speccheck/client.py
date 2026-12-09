@@ -6,15 +6,14 @@ kept out of repr, reasons, logs and parsed results (any echo of it in a body is 
 
 from __future__ import annotations
 
-import json
 import logging
-from collections.abc import Callable
 
 import httpx
-from pydantic import ValidationError
 
 from maggy.speccheck.endpoint import Endpoint, check_url
 from maggy.speccheck.models import CheckRequest, CheckResult, CheckUnavailable
+from maggy.speccheck.sanitize import message as _message
+from maggy.speccheck.sanitize import parse as _parse
 
 log = logging.getLogger(__name__)
 TIMEOUT_S = 50.0
@@ -86,36 +85,3 @@ def _read_capped(response: httpx.Response) -> bytes:
             raise _TooLarge
         chunks.append(chunk)
     return b"".join(chunks)
-
-
-def _redact_values(value: object, redact: Callable[[str], str]) -> object:
-    """Every string (keys and values) of decoded JSON passed through `redact`."""
-    if isinstance(value, str):
-        return redact(value)
-    if isinstance(value, list):
-        return [_redact_values(item, redact) for item in value]
-    if isinstance(value, dict):
-        return {redact(str(k)): _redact_values(v, redact) for k, v in value.items()}
-    return value
-
-
-def _parse(raw: bytes, redact: Callable[[str], str]) -> Outcome:
-    """Decode first, redact the decoded strings (escapes cannot hide the key), then validate."""
-    try:
-        return CheckResult.model_validate(_redact_values(json.loads(raw), redact))
-    except ValidationError as exc:
-        return CheckUnavailable(f"malformed response ({exc.error_count()} contract errors)")
-    except (ValueError, RecursionError):
-        return CheckUnavailable("malformed response (not JSON)")
-
-
-def _message(raw: bytes, redact: Callable[[str], str]) -> str:
-    """Palgu's 402 message: the JSON `error`/`message` field, else the text; redacted whole,
-    then normalized and shortened."""
-    text = raw.decode("utf-8", errors="replace")
-    try:
-        data = json.loads(raw)
-        text = str(data.get("error") or data.get("message") or text)
-    except (ValueError, AttributeError, RecursionError):
-        pass
-    return " ".join(redact(text).split())[:300] or "payment required"
