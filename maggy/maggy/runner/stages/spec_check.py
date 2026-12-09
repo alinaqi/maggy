@@ -84,6 +84,7 @@ def run_check(session: Session, requirements: Sequence[Mapping]) -> CheckRun:
         request = item_request(session, requirements)
     except ValueError as exc:
         return CheckRun(None, CheckUnavailable(f"request rejected locally: {exc}"[:300]))
+    session.verify()  # STOP and the live fence, before a request that may spend credit
     checker = session.config.spec_checker
     outcome = checker.check(request) if checker else CheckUnavailable(NOT_CONFIGURED)
     run = CheckRun(request_sha(request), outcome)

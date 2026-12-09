@@ -33,7 +33,7 @@ def http_probe(url: str) -> str | None:
     """HEAD url (no redirects, 5 s): None when it answers 2xx, else the problem."""
     try:
         status = httpx.head(url, timeout=5, follow_redirects=False).status_code
-    except httpx.HTTPError as exc:
+    except (httpx.HTTPError, httpx.InvalidURL) as exc:
         return type(exc).__name__
     return None if 200 <= status < 300 else f"HTTP {status}"
 

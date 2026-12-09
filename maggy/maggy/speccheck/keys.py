@@ -33,4 +33,8 @@ def load_palgu_key(environ: Mapping[str, str], home: Path) -> str | None:
         return None
     if stat.S_IMODE(path.stat().st_mode) & 0o077:
         raise PalguKeyError(f"token file {path} must be mode 0600 (chmod 600 it)")
-    return path.read_text(encoding="utf-8").strip() or None
+    try:
+        return path.read_text(encoding="utf-8").strip() or None
+    except (OSError, UnicodeDecodeError):
+        raise PalguKeyError(f"token file {path} cannot be read (check owner, mode 0600 and "
+                            "UTF-8 text)") from None

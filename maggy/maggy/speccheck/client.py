@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import logging
+from collections.abc import Callable
 
 import httpx
 from pydantic import ValidationError
@@ -66,11 +67,11 @@ class IdeaValidatorClient:
 
     def _interpret(self, status: int, raw: bytes) -> Outcome:
         if status == 200:
-            return _parse(self._redact(raw.decode("utf-8", errors="replace")).encode("utf-8"))
+            return _parse(raw, self._redact)
         if 300 <= status < 400:
             return CheckUnavailable(f"redirect ({status}) refused")
         if status == 402:
-            return CheckUnavailable(f"402 {self._redact(_message(raw))}")
+            return CheckUnavailable(f"402 {_message(raw, self._redact)}")
         return CheckUnavailable(_STATUS.get(status, f"HTTP {status}"))
 
     def _redact(self, text: str) -> str:
@@ -87,19 +88,34 @@ def _read_capped(response: httpx.Response) -> bytes:
     return b"".join(chunks)
 
 
-def _parse(raw: bytes) -> Outcome:
+def _redact_values(value: object, redact: Callable[[str], str]) -> object:
+    """Every string (keys and values) of decoded JSON passed through `redact`."""
+    if isinstance(value, str):
+        return redact(value)
+    if isinstance(value, list):
+        return [_redact_values(item, redact) for item in value]
+    if isinstance(value, dict):
+        return {redact(str(k)): _redact_values(v, redact) for k, v in value.items()}
+    return value
+
+
+def _parse(raw: bytes, redact: Callable[[str], str]) -> Outcome:
+    """Decode first, redact the decoded strings (escapes cannot hide the key), then validate."""
     try:
-        return CheckResult.model_validate_json(raw)
+        return CheckResult.model_validate(_redact_values(json.loads(raw), redact))
     except ValidationError as exc:
         return CheckUnavailable(f"malformed response ({exc.error_count()} contract errors)")
+    except (ValueError, RecursionError):
+        return CheckUnavailable("malformed response (not JSON)")
 
 
-def _message(raw: bytes) -> str:
-    """Palgu's 402 message: the JSON `error`/`message` field, else the text, short."""
+def _message(raw: bytes, redact: Callable[[str], str]) -> str:
+    """Palgu's 402 message: the JSON `error`/`message` field, else the text; redacted whole,
+    then normalized and shortened."""
     text = raw.decode("utf-8", errors="replace")
     try:
         data = json.loads(raw)
         text = str(data.get("error") or data.get("message") or text)
-    except (ValueError, AttributeError):
+    except (ValueError, AttributeError, RecursionError):
         pass
-    return " ".join(text.split())[:300] or "payment required"
+    return " ".join(redact(text).split())[:300] or "payment required"
