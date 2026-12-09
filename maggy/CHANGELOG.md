@@ -4,6 +4,11 @@ All notable changes to Maggy will be documented in this file.
 
 ---
 
+## [6.68.0] - 2026-12-09
+
+`maggy-harness` 0.3.0: personal harness, headless worker, AWG runner, spec check and
+legacy-path cleanup. Full notes: the repo root `CHANGELOG.md`, section 6.68.0.
+
 ## [6.57.0] - 2026-07-11
 
 ### GLM support, API-key/routing config UI, per-project routing, Terra council

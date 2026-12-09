@@ -16,6 +16,7 @@ from starlette.middleware.base import (
 from starlette.requests import Request
 from starlette.responses import Response
 
+from maggy import __version__ as maggy_version
 from maggy import config as config_mod
 from maggy import providers
 from maggy.api.routes import router as api_router
@@ -361,7 +362,7 @@ def create_app() -> FastAPI:
             f"You configured host={cfg.dashboard.host!r} — set auth_mode=\"token\" and MAGGY_API_KEY, "
             f"or bind to 127.0.0.1."
         )
-    app = FastAPI(title="Maggy", version="0.2.1", lifespan=lifespan)
+    app = FastAPI(title="Maggy", version=maggy_version, lifespan=lifespan)
     app.add_middleware(_NoCacheStatic)
     app.state.cfg = cfg
     app.state.configured = config_mod.is_configured()
